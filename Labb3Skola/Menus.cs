@@ -197,6 +197,18 @@ namespace Labb3Skola
                                     break;
                                 }
 
+                                var query = from student in schoolContext.Elevers
+                                            where student.Personnummer == personalNumber
+                                            select student;
+
+                                var students = query.ToList();
+
+                                if (students.Count > 0)
+                                {
+                                    Console.WriteLine("Personnumret finns redan registrerat.");
+                                    break;
+                                }
+
                                 if (schoolContext.Klassers.Find(klassId) == null)
                                 {
                                     Console.WriteLine("Klassen finns inte.");

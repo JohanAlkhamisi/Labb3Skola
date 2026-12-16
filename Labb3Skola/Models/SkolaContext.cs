@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +17,8 @@ public partial class SkolaContext : DbContext
 
     public virtual DbSet<Betyg> Betygs { get; set; }
 
+    public virtual DbSet<ElevBetyg> ElevBetygs { get; set; }
+
     public virtual DbSet<Elever> Elevers { get; set; }
 
     public virtual DbSet<Klasser> Klassers { get; set; }
@@ -28,64 +29,75 @@ public partial class SkolaContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Data Source=DESKTOP-C6P4B6I;Initial Catalog=Skola;Integrated Security=True;Trust Server Certificate=True");
+        => optionsBuilder.UseSqlServer("Data Source=DESKTOP-C6P4B6I;Initial Catalog=SkolaLabb2;Integrated Security=True;TrustServerCertificate=True");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Betyg>(entity =>
         {
-            entity.HasKey(e => e.BetygId).HasName("PK__Betyg__E90ED1A8C0C163AB");
+            entity.HasKey(e => e.BetygId).HasName("PK__Betyg__E90ED1A85E6B78B2");
 
             entity.ToTable("Betyg");
 
-            entity.Property(e => e.BetygId).ValueGeneratedNever();
-            entity.Property(e => e.Betygsdatum).HasDefaultValueSql("(sysutcdatetime())");
-            entity.Property(e => e.Betygsvarde)
-                .IsRequired()
-                .HasMaxLength(1);
+            entity.HasIndex(e => e.Betygsvarde, "UQ__Betyg__12D668EEF66E24E7").IsUnique();
 
-            entity.HasOne(d => d.Elev).WithMany(p => p.Betygs)
+            entity.Property(e => e.BetygId).ValueGeneratedNever();
+            entity.Property(e => e.Betygsvarde).HasMaxLength(1);
+        });
+
+        modelBuilder.Entity<ElevBetyg>(entity =>
+        {
+            entity.HasKey(e => e.ElevBetygId).HasName("PK__ElevBety__9E766CE2113E8E05");
+
+            entity.ToTable("ElevBetyg");
+
+            entity.HasIndex(e => new { e.ElevId, e.KursId }, "UQ__ElevBety__E124F29F56661E6A").IsUnique();
+
+            entity.Property(e => e.ElevBetygId).ValueGeneratedNever();
+
+            entity.HasOne(d => d.Betyg).WithMany(p => p.ElevBetygs)
+                .HasForeignKey(d => d.BetygId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__ElevBetyg__Betyg__5BE2A6F2");
+
+            entity.HasOne(d => d.Elev).WithMany(p => p.ElevBetygs)
                 .HasForeignKey(d => d.ElevId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Betyg__ElevId__5AEE82B9");
+                .HasConstraintName("FK__ElevBetyg__ElevI__59063A47");
 
-            entity.HasOne(d => d.Kurs).WithMany(p => p.Betygs)
+            entity.HasOne(d => d.Kurs).WithMany(p => p.ElevBetygs)
                 .HasForeignKey(d => d.KursId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Betyg__KursId__5BE2A6F2");
+                .HasConstraintName("FK__ElevBetyg__KursI__59FA5E80");
 
-            entity.HasOne(d => d.Larare).WithMany(p => p.Betygs)
+            entity.HasOne(d => d.Larare).WithMany(p => p.ElevBetygs)
                 .HasForeignKey(d => d.LarareId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Betyg__LarareId__5CD6CB2B");
+                .HasConstraintName("FK__ElevBetyg__Larar__5AEE82B9");
         });
 
         modelBuilder.Entity<Elever>(entity =>
         {
-            entity.HasKey(e => e.ElevId).HasName("PK__Elever__4AE80D6351AD6484");
+            entity.HasKey(e => e.ElevId).HasName("PK__Elever__4AE80D632A681058");
 
             entity.ToTable("Elever");
 
+            entity.HasIndex(e => e.Personnummer, "UQ__Elever__245B03C181E5E1E7").IsUnique();
+
             entity.Property(e => e.ElevId).ValueGeneratedNever();
-            entity.Property(e => e.Efternamn)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.Fornamn)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.Personnummer)
-                .IsRequired()
-                .HasMaxLength(13);
+            entity.Property(e => e.Efternamn).HasMaxLength(50);
+            entity.Property(e => e.Fornamn).HasMaxLength(50);
+            entity.Property(e => e.Personnummer).HasMaxLength(13);
 
             entity.HasOne(d => d.Klass).WithMany(p => p.Elevers)
                 .HasForeignKey(d => d.KlassId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Elever__KlassId__59FA5E80");
+                .HasConstraintName("FK__Elever__KlassId__5070F446");
         });
 
         modelBuilder.Entity<Klasser>(entity =>
         {
-            entity.HasKey(e => e.KlassId).HasName("PK__Klasser__CF47A62DC66548ED");
+            entity.HasKey(e => e.KlassId).HasName("PK__Klasser__CF47A62DD4584D98");
 
             entity.ToTable("Klasser");
 
@@ -95,37 +107,29 @@ public partial class SkolaContext : DbContext
             entity.HasOne(d => d.AnsvarigLarare).WithMany(p => p.Klassers)
                 .HasForeignKey(d => d.AnsvarigLarareId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Klasser__Ansvari__4D94879B");
+                .HasConstraintName("FK__Klasser__Ansvari__4CA06362");
         });
 
         modelBuilder.Entity<Kurser>(entity =>
         {
-            entity.HasKey(e => e.KursId).HasName("PK__Kurser__BCCFFFDB32E8FAA1");
+            entity.HasKey(e => e.KursId).HasName("PK__Kurser__BCCFFFDB272D4982");
 
             entity.ToTable("Kurser");
 
             entity.Property(e => e.KursId).ValueGeneratedNever();
-            entity.Property(e => e.Kursnamn)
-                .IsRequired()
-                .HasMaxLength(50);
+            entity.Property(e => e.Kursnamn).HasMaxLength(50);
         });
 
         modelBuilder.Entity<Personal>(entity =>
         {
-            entity.HasKey(e => e.PersonalId).HasName("PK__Personal__283437F307B7827E");
+            entity.HasKey(e => e.PersonalId).HasName("PK__Personal__283437F3731FC652");
 
             entity.ToTable("Personal");
 
             entity.Property(e => e.PersonalId).ValueGeneratedNever();
-            entity.Property(e => e.Befattning)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.Efternamn)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.Fornamn)
-                .IsRequired()
-                .HasMaxLength(100);
+            entity.Property(e => e.Befattning).HasMaxLength(50);
+            entity.Property(e => e.Efternamn).HasMaxLength(50);
+            entity.Property(e => e.Fornamn).HasMaxLength(50);
         });
 
         OnModelCreatingPartial(modelBuilder);
